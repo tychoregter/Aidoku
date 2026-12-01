@@ -930,18 +930,20 @@ extension MangaManager {
     }
 
     func resetCover(manga: AidokuRunner.Manga) async -> String? {
-        guard let source = await SourceManager.shared.source(for: manga.sourceKey) else { return nil }
+        let source = await SourceManager.shared.source(for: manga.sourceKey)
+        let cover: String?
+        if let source {
+            let newManga = try? await source.getMangaUpdate(
+                manga: manga,
+                needsDetails: true,
+                needsChapters: false
+            )
+            cover = newManga?.cover
+        } else {
+            cover = nil
+        }
 
-        // fetch new manga details (for cover)
-        let newManga = try? await source.getMangaUpdate(
-            manga: manga,
-            needsDetails: true,
-            needsChapters: false
-        )
-
-        guard let cover = newManga?.cover else { return nil }
-
-        // set new cover and get old cover url
+        // Clearing the override must also work when the source has disappeared.
         let originalCover = await CoreDataManager.shared.setCover(
             mangaId: manga.identifier,
             coverUrl: cover,
@@ -949,12 +951,9 @@ extension MangaManager {
         )
         await CoverPalette.invalidate(manga.identifier)
         if let originalCover { await CoverPalette.forgetMemory(for: originalCover) }
-
-        // if the original cover is an aidoku image, remove it
         if originalCover != cover, let originalCover, let url = URL(string: originalCover)?.toAidokuFileUrl() {
             url.removeItem()
         }
-
         return cover
     }
 }
@@ -1116,9 +1115,15 @@ extension MangaManager {
                 )
 
                 var maxChapterRead = storedOldHistory
-                    .compactMap { $0.chapter?.chapter != nil ? $0.chapter : nil }
-                    .max { $0.chapter!.decimalValue < $1.chapter!.decimalValue }?
-                    .chapter?.floatValue
+                    .compactMap { history -> NSNumber? in
+                        if history.completed, let chapterNum = history.chapter?.chapter {
+                            return chapterNum
+                        } else {
+                            return nil
+                        }
+                    }
+                    .max { $0.decimalValue < $1.decimalValue }?
+                    .floatValue
 
                 if maxChapterRead == nil || maxChapterRead == -1 {
                     // try finding max volume read instead, in case of no chapters

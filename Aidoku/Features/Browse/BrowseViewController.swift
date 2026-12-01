@@ -606,7 +606,8 @@ extension BrowseViewController {
         }
 
         Task { @MainActor in
-            emptyStackView.isHidden = !snapshot.itemIdentifiers.isEmpty
+            let isNotSearching = navigationItem.searchController?.searchBar.text?.isEmpty ?? true
+            emptyStackView.isHidden = isNotSearching && !snapshot.itemIdentifiers.isEmpty
             checkUpdateCount()
         }
     }
@@ -633,9 +634,22 @@ extension BrowseViewController {
         // prevents jumpiness from pull to refresh
         dataSource.apply(snapshot)
 
-        Task { @MainActor in
+        let isNotSearching = navigationItem.searchController?.searchBar.text?.isEmpty ?? true
+        if isNotSearching {
             emptyStackView.isHidden = !snapshot.itemIdentifiers.isEmpty
-            checkUpdateCount()
+        } else {
+            emptyStackView.isHidden = true
+        }
+        checkUpdateCount()
+    }
+}
+
+// MARK: - Search Results
+extension BrowseViewController: UISearchResultsUpdating {
+    func updateSearchResults(for searchController: UISearchController) {
+        viewModel.search(query: searchController.searchBar.text)
+        if hasAppliedInitialSnapshot {
+            updateDataSource()
         }
     }
 }

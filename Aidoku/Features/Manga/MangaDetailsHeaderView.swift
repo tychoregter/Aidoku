@@ -602,9 +602,8 @@ struct MangaDetailsHeaderView: View {
         if source != nil && hasEditedCover && !manga.isLocal() {
             Button {
                 Task {
-                    if let newURL = await MangaManager.shared.resetCover(manga: manga) {
-                        setCover(url: newURL, original: true)
-                    }
+                    let newURL = await MangaManager.shared.resetCover(manga: manga)
+                    setCover(url: newURL, original: true)
                 }
             } label: {
                 Label(NSLocalizedString("RESET_COVER"), systemImage: "arrow.uturn.backward")
@@ -814,10 +813,10 @@ struct MangaDetailsHeaderView: View {
         }
     }
 
-    private func setCover(url: String, original: Bool = false) {
+    private func setCover(url: String?, original: Bool = false) {
         if let oldURL = manga.cover { CoverPalette.forgetMemory(for: oldURL) }
         CoverPalette.invalidate(manga.identifier)
-        if manga.cover == url {
+        if let url, manga.cover == url {
             if var components = URLComponents(string: url) {
                 var queryItems = components.queryItems ?? []
                 queryItems.append(URLQueryItem(name: "edited", value: String(Date().timeIntervalSince1970)))
@@ -838,8 +837,8 @@ struct MangaDetailsHeaderView: View {
         guard source != nil, checkedCoverIdentifier == manga.identifier,
               !hasEditedCover, !manga.isLocal() else { return }
         let currentManga = manga
-        guard let refreshedCover = await MangaManager.shared.resetCover(manga: currentManga),
-              manga.identifier == currentManga.identifier, !hasEditedCover else { return }
+        let refreshedCover = await MangaManager.shared.resetCover(manga: currentManga)
+        guard manga.identifier == currentManga.identifier, !hasEditedCover else { return }
 
         for cover in Set([currentManga.cover, refreshedCover].compactMap { $0 }) {
             if let url = URL(string: cover) {

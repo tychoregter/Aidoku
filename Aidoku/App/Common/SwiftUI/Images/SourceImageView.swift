@@ -31,6 +31,7 @@ struct SourceImageView: View {
     var paletteSamplingPriority: CoverPalette.SamplingPriority = .normal
     var onDominantColorChange: ((UIColor) -> Void)?
     var onImageSizeChange: ((CGSize) -> Void)?
+    var animation: Animation? = .default
 
     @State private var imageRequest: ImageRequest?
     @State private var sampledColor: UIColor?
@@ -72,7 +73,7 @@ struct SourceImageView: View {
     var body: some View {
         LazyImage(
             request: imageRequest,
-            transaction: .init(animation: .default)
+            transaction: .init(animation: animation)
         ) { state in
             let cachedImage = state.image == nil && !privacyPlaceholder ? cachedCoverImage() : nil
             let dominantColor = CoverPalette.color(for: imageUrl, identifier: paletteIdentifier)

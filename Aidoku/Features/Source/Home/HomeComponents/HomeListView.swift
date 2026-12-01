@@ -142,7 +142,7 @@ struct HomeListView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
+    @ContentBuilder
     var loadMoreView: some View {
         if loadingMore {
             EmptyView()
@@ -157,7 +157,7 @@ struct HomeListView: View {
         }
     }
 
-    @ViewBuilder
+    @ContentBuilder
     func view(for entry: HomeComponent.Value.Link, position: Int) -> some View {
         let isNSFW: Bool = {
             guard case .manga(let manga) = entry.value else { return false }

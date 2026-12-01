@@ -67,9 +67,7 @@ struct MangaCoverPageView: View {
                             Button {
                                 Task {
                                     let newUrl = await MangaManager.shared.resetCover(manga: manga)
-                                    if let newUrl {
-                                        setCover(url: newUrl, original: true)
-                                    }
+                                    setCover(url: newUrl, original: true)
                                 }
                             } label: {
                                 Text(NSLocalizedString("RESET_COVER"))
@@ -196,8 +194,8 @@ struct MangaCoverPageView: View {
         try await ImagePipeline.shared.image(for: url)
     }
 
-    func setCover(url: String, original: Bool = false) {
-        if manga.cover == url {
+    func setCover(url: String?, original: Bool = false) {
+        if let url, manga.cover == url {
             // make the image view refresh with a unique url
             manga.cover = url + "?edited=\(Date().timeIntervalSince1970)"
         } else {

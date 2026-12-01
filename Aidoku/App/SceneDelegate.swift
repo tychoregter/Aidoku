@@ -78,6 +78,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task(priority: .utility) {
             await KomgaLibraryProgressSyncCoordinator.shared.syncIfNeeded(trigger: .appActivation)
         }
+        Task(priority: .utility) {
+            await YearInReviewManager.shared.generateIfAvailable()
+        }
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {

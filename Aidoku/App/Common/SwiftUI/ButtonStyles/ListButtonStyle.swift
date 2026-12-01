@@ -11,7 +11,7 @@ struct ListButtonStyle: ButtonStyle {
     var tint: Bool = true
     var horizontalInset: CGFloat = 16
 
-    @ViewBuilder
+    @ContentBuilder
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
             .padding(.vertical, 12)

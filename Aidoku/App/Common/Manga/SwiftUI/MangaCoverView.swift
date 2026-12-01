@@ -60,6 +60,7 @@ struct MangaCoverView: View {
     var onDominantColorChange: ((UIColor) -> Void)?
     var onImageSizeChange: ((CGSize) -> Void)?
     var bookmarked: Bool = false
+    var animation: Animation? = .default
 
     private var hidesCover: Bool { hideNSFW || (isNSFW && hideNSFWCovers.value) }
 
@@ -95,7 +96,8 @@ struct MangaCoverView: View {
                 if hidesCover || privacyPlaceholder { sampledNSFWColor = color }
                 onDominantColorChange?(color)
             } : nil,
-            onImageSizeChange: onImageSizeChange
+            onImageSizeChange: onImageSizeChange,
+            animation: animation
         )
         .overlay {
             if hidesCover || privacyPlaceholder {
@@ -132,7 +134,7 @@ struct MangaCoverView: View {
         }
     }
 
-    @ViewBuilder
+    @ContentBuilder
     var bookmarkView: some View {
         if bookmarked {
             Image("bookmark")
