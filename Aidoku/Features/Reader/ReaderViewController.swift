@@ -1626,8 +1626,17 @@ extension ReaderViewController: @MainActor ReaderHoldingDelegate {
         let fullPageURL = page.imageURL.flatMap(URL.init(string:))
         let requiresCacheOnlyLookup = !allowsNetwork && !(fullPageURL?.isFileURL ?? false)
         let isKomgaPage = manga.sourceKey.hasPrefix(KomgaSourceRunner.sourceKeyPrefix)
+        let useFullPageForJXLThumbnail = kind == .strip
+            && isKomgaPage
+            && page.isJXL
+            && UserDefaults.standard.bool(forKey: "General.fullPageJXLThumbnails")
+        let serverThumbnailURL = page.thumbnailURL.flatMap { value -> String? in
+            guard var components = URLComponents(string: value) else { return value }
+            components.fragment = nil
+            return components.string
+        }
         let preferredRemoteURLString = if kind == .strip {
-            page.thumbnailURL ?? page.imageURL
+            useFullPageForJXLThumbnail ? page.imageURL : (serverThumbnailURL ?? page.imageURL)
         } else {
             // Active thumbnails and popup previews always begin with the full
             // page. This preserves the previous behavior for non-Komga sources

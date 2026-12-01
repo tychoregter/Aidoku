@@ -84,6 +84,34 @@ struct FilterGroupCreateView: View {
                         }
                     }
 
+                    DisclosureGroup {
+                        ForEach(LibraryFilter.Size.allCases, id: \.self) { size in
+                            let state = filterState(for: .size, value: size.rawValue)
+                            Button {
+                                toggleFilter(method: .size, value: size.rawValue)
+                            } label: {
+                                HStack {
+                                    Text(size.title)
+                                    Spacer()
+                                    switch state {
+                                        case .included: Image(systemName: "checkmark").foregroundStyle(.tint)
+                                        case .excluded: Image(systemName: "xmark").foregroundStyle(.tint)
+                                        case .none: EmptyView()
+                                    }
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: LibraryFilter.FilterMethod.size.systemImageName)
+                                .frame(minWidth: 30)
+                                .foregroundStyle(.tint)
+                            Text(LibraryFilter.FilterMethod.size.title)
+                            Spacer()
+                        }
+                    }
+
                     if !sourceKeys.isEmpty {
                         DisclosureGroup {
                             ForEach(sourceKeys, id: \.self) { key in

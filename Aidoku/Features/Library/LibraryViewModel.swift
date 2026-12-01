@@ -632,6 +632,7 @@ extension LibraryViewModel {
                 var filteredContentRatings: Set<Int16> = []
                 var filteredCategories: Set<String> = []
                 var filteredGenres: Set<LibraryFilter.Genre> = []
+                var filteredSizes: Set<LibraryFilter.Size> = []
                 for filter in filters {
                     let condition: Bool
                     switch filter.type {
@@ -656,6 +657,14 @@ extension LibraryViewModel {
                             )
                         case .completed:
                             condition = mangaObject.status == AidokuRunner.PublishingStatus.completed.rawValue
+                        case .size:
+                            guard let size = filter.value.flatMap(LibraryFilter.Size.init(rawValue:)) else { continue }
+                            if filter.exclude {
+                                condition = size.contains(info.totalChapters)
+                            } else {
+                                filteredSizes.insert(size)
+                                continue
+                            }
                         case .source:
                             guard let sourceId = filter.value else { continue }
                             if filter.exclude {
@@ -739,6 +748,10 @@ extension LibraryViewModel {
                     appendIgnoringFiltersIfNeeded(for: .genre)
                     continue main
                 }
+                if !filteredSizes.isEmpty && !filteredSizes.contains(where: { $0.contains(info.totalChapters) }) {
+                    appendIgnoringFiltersIfNeeded(for: .size)
+                    continue main
+                }
 
                 switch pinType {
                     case .none:
@@ -807,6 +820,7 @@ extension LibraryViewModel {
                 var filteredContentRatings: Set<Int16> = []
                 var filteredCategories: Set<String> = []
                 var filteredGenres: Set<LibraryFilter.Genre> = []
+                var filteredSizes: Set<LibraryFilter.Size> = []
                 for filter in filters {
                     let condition: Bool
                     switch filter.type {
@@ -822,6 +836,14 @@ extension LibraryViewModel {
                             condition = true
                         case .completed:
                             condition = mangaObject.status == AidokuRunner.PublishingStatus.completed.rawValue
+                        case .size:
+                            guard let size = filter.value.flatMap(LibraryFilter.Size.init(rawValue:)) else { continue }
+                            if filter.exclude {
+                                condition = size.contains(info.totalChapters)
+                            } else {
+                                filteredSizes.insert(size)
+                                continue
+                            }
                         case .source:
                             guard let sourceId = filter.value else { continue }
                             if filter.exclude {
@@ -908,6 +930,10 @@ extension LibraryViewModel {
                     return mangaGenres.contains(where: genre.matches)
                 }) {
                     appendIgnoringFiltersIfNeeded(for: .genre)
+                    continue nonLibrary
+                }
+                if !filteredSizes.isEmpty && !filteredSizes.contains(where: { $0.contains(info.totalChapters) }) {
+                    appendIgnoringFiltersIfNeeded(for: .size)
                     continue nonLibrary
                 }
 
@@ -1149,6 +1175,9 @@ extension LibraryViewModel {
                 case .caughtUp: return (info?.unread ?? 0) == 0
                 case .started: return CoreDataManager.shared.hasHistory(mangaId: identifier, context: context)
                 case .completed: return manga.status == AidokuRunner.PublishingStatus.completed.rawValue
+                case .size:
+                    guard let size = filter.value.flatMap(LibraryFilter.Size.init(rawValue:)) else { return false }
+                    return size.contains(info?.totalChapters ?? manga.chapters?.count ?? 0)
                 case .source: return filter.value == identifier.sourceKey
                 case .contentRating:
                     guard let contentRating = filter.value.flatMap(MangaContentRating.init) else {

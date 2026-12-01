@@ -398,6 +398,7 @@ extension AidokuRunner.Page {
                     chapterId: chapterId,
                     imageURL: url.absoluteString,
                     thumbnailURL: thumbnail?.absoluteString,
+                    isJXL: thumbnail?.fragment == "aidoku-jxl",
                     language: language,
                     context: context,
                     hasDescription: hasDescription,

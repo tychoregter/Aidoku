@@ -22,6 +22,7 @@ struct Page: Hashable {
     var index: Int = 0
     var imageURL: String?
     var thumbnailURL: String?
+    var isJXL: Bool = false
     var base64: String?
     var text: String?
     var image: PlatformImage?

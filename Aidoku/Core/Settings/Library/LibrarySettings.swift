@@ -192,6 +192,7 @@ struct LibrarySettings: Sendable {
         "Library.visibleFilterMethods",
         default: LibraryFilter.FilterMethod.menuFilterMethods.map { String($0.rawValue) }
     )
+    let sizeFilterSettingsMigrated = SettingsKey<Bool>("Library.sizeFilterSettingsMigrated", default: false)
     let unreadChapterBadges = SettingsKey<Bool>("Library.unreadChapterBadges", default: true)
     let downloadedChapterBadges = SettingsKey<Bool>("Library.downloadedChapterBadges", default: true)
     let pinTitles = SettingsKey<String>("Library.pinTitles", default: LibraryViewModel.PinType.none.rawValue)

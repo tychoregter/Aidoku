@@ -699,6 +699,10 @@
 "MEDIA_COUNT" = "Media Count";
 "IS_UPDATABLE" = "Is Updatable";
 "SIZE" = "Size";
+"LIBRARY_SIZE_MINI" = "Mini";
+"LIBRARY_SIZE_COMPACT" = "Compact";
+"LIBRARY_SIZE_REGULAR" = "Regular";
+"LIBRARY_SIZE_LONG" = "Long";
 "REMOVE_DICTIONARY" = "Remove Dictionary";
 "REMOVE_WORD" = "Remove Word";
 "VOCABULARY" = "Vocabulary";

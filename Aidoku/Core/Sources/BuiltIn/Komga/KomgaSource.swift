@@ -7,6 +7,7 @@
 
 import AidokuRunner
 import Foundation
+import ImageIO
 import UIKit
 
 extension AidokuRunner.Source {
@@ -217,15 +218,23 @@ actor KomgaSourceRunner: Runner {
             try helper.getConfiguredServer()
         }
         let pageBaseUrl = URL(string: "api/v1/books/\(chapter.id)/pages/", relativeTo: baseUrl)
+        let supportsJXL = (CGImageSourceCopyTypeIdentifiers() as NSArray).contains("public.jpeg-xl")
+        let supportedMediaTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"]
 
         return pages.compactMap { page in
-            let convert = if !["image/jpeg", "image/png", "image/gif", "image/webp"].contains(page.mediaType) {
+            let isJXL = page.mediaType.lowercased() == "image/jxl"
+            let isSupportedJXL = supportsJXL && isJXL
+            let convert = if !supportedMediaTypes.contains(page.mediaType.lowercased()) && !isSupportedJXL {
                 "?convert=png"
             } else {
                 ""
             }
             let url = URL(string: "\(page.number)\(convert)", relativeTo: pageBaseUrl)
-            let thumbnailUrl = URL(string: "\(page.number)/thumbnail", relativeTo: pageBaseUrl)
+            var thumbnailUrl = URL(string: "\(page.number)/thumbnail", relativeTo: pageBaseUrl)
+            if isSupportedJXL, let url = thumbnailUrl, var components = URLComponents(url: url, resolvingAgainstBaseURL: true) {
+                components.fragment = "aidoku-jxl"
+                thumbnailUrl = components.url
+            }
             return url.flatMap {
                 .init(content: .url(url: $0), thumbnail: thumbnailUrl)
             }

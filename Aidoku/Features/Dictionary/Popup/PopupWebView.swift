@@ -113,6 +113,7 @@ class ImageHandler: NSObject, WKURLSchemeHandler {
         case "jpg", "jpeg": return "image/jpeg"
         case "gif": return "image/gif"
         case "webp": return "image/webp"
+        case "jxl": return "image/jxl"
         case "avif": return "image/avif"
         case "heic": return "image/heic"
         case "svg": return "image/svg+xml"

@@ -63,6 +63,7 @@ struct LabsFeaturesView: View {
     @AppStorage("General.hideAutomaticRefreshProgress") private var hideAutomaticRefreshProgress = false
     @AppStorage("General.parallelLibraryRefreshes") private var parallelLibraryRefreshes = 1
     @AppStorage("General.alignWebtoonPages") private var alignWebtoonPages = false
+    @AppStorage("General.fullPageJXLThumbnails") private var fullPageJXLThumbnails = false
     @AppStorage("General.combinedNavigation") private var combinedNavigation = false
     @AppStorage("General.flareSolverrURL") private var flareSolverrURL = ""
     @AppStorage("General.flareSolverrFallback") private var flareSolverrFallback = true
@@ -89,6 +90,11 @@ struct LabsFeaturesView: View {
                 Text(NSLocalizedString("READER", value: "Reader", comment: "Reader settings"))
             } footer: {
                 Text("Aligns webtoon page edges to screen pixels to reduce hairline seams.")
+            }
+            Section {
+                Toggle("JXL Thumbnail Optimization", isOn: $fullPageJXLThumbnails)
+            } footer: {
+                Text("May load JXL thumbnails faster. Uses more network and system resources.")
             }
             Section {
                 Toggle(NSLocalizedString("BOOK_RENAMING", value: "Book Renaming", comment: "Experimental per-series book naming feature"),

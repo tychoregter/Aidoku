@@ -604,6 +604,9 @@ extension DownloadTask {
     }
 
     private nonisolated func guessFileExtension(response: URLResponse, defaultValue: String) -> String {
+        if response.mimeType?.lowercased() == "image/jxl" {
+            return "jxl"
+        }
         if
             let suggestedFilename = response.suggestedFilename,
             !suggestedFilename.isEmpty,

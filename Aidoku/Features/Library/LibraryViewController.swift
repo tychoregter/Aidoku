@@ -229,6 +229,8 @@ class LibraryViewController: OldMangaCollectionViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        migrateSizeFilterSettingsIfNeeded()
+
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (library: LibraryViewController, _) in
             guard library.navigationController?.topViewController === library else { return }
             library.restoreNavigationBarAppearance()
@@ -239,6 +241,26 @@ class LibraryViewController: OldMangaCollectionViewController {
             await SourceManager.shared.waitForSourcesLoad() // make sure sources are loaded first
             await DownloadManager.shared.loadQueueState()
         }
+    }
+
+    private func migrateSizeFilterSettingsIfNeeded() {
+        guard !AppSettings.library.sizeFilterSettingsMigrated.get() else { return }
+        let sizeIdentifier = String(LibraryFilter.FilterMethod.size.rawValue)
+        var visible = AppSettings.library.visibleFilterMethods.get()
+        if !visible.contains(sizeIdentifier) {
+            visible.append(sizeIdentifier)
+            AppSettings.library.visibleFilterMethods.set(visible)
+        }
+
+        let oldIgnoredDefaults = LibraryFilter.FilterMethod.pinTitlesIgnoreFilterMethods
+            .filter { $0 != .size }
+            .map(\.pinTitlesIgnoreFilterIdentifier)
+        for key in [AppSettings.library.pinTitlesIgnoredFilters, AppSettings.library.continueReadingIgnoredFilters] {
+            if key.get() == oldIgnoredDefaults {
+                key.set(oldIgnoredDefaults + [sizeIdentifier])
+            }
+        }
+        AppSettings.library.sizeFilterSettingsMigrated.set(true)
     }
 
     @objc private func openSettings() {
@@ -2189,6 +2211,8 @@ extension LibraryViewController {
                 MangaContentRating.allCases.first { $0.title == title }?.stringValue ?? title
             case .genre:
                 viewModel.availableGenres.first { $0.title == title }?.rawValue ?? title
+            case .size:
+                LibraryFilter.Size.allCases.first { $0.title == title }?.rawValue ?? title
             default:
                 title
         }
@@ -2212,6 +2236,8 @@ extension LibraryViewController {
                 MangaContentRating(stringValue: value)?.title ?? value
             case .genre:
                 viewModel.availableGenres.first { $0.rawValue == value }?.title ?? value
+            case .size:
+                LibraryFilter.Size(rawValue: value)?.title ?? value
             default:
                 value
         }
@@ -2242,18 +2268,7 @@ extension LibraryViewController {
     func filtersSubtitle() -> String? {
         guard !viewModel.filters.isEmpty else { return nil }
         var options: [String] = []
-        let menuOrder: [LibraryFilter.FilterMethod] = [
-            .favorite,
-            .started,
-            .caughtUp,
-            .completed,
-            .genre,
-            .contentRating,
-            .collection,
-            .category,
-            .source,
-            .downloaded
-        ]
+        let menuOrder = LibraryFilter.FilterMethod.menuFilterMethods
         let filterMethods = menuOrder + LibraryFilter.FilterMethod.allCases.filter { !menuOrder.contains($0) }
         for filterMethod in filterMethods {
             let methodFilters = orderedFilters(for: filterMethod)
@@ -2317,6 +2332,8 @@ extension LibraryViewController {
                 sourceFilterKeys
             case .genre:
                 viewModel.availableGenres.map(\.rawValue)
+            case .size:
+                LibraryFilter.Size.allCases.map(\.rawValue)
             default:
                 []
         }
@@ -2386,6 +2403,7 @@ extension LibraryViewController {
                     case LibraryFilter.FilterMethod.source.title: .source
                     case LibraryFilter.FilterMethod.collection.title: .collection
                     case LibraryFilter.FilterMethod.genre.title: .genre
+                    case LibraryFilter.FilterMethod.size.title: .size
                     default: nil
                 }
                 if let submenuMethod {
@@ -2469,6 +2487,17 @@ extension LibraryViewController {
                         state: self.filterState(for: .genre, value: genre.rawValue)
                     ) { [weak self] _ in
                         self?.toggleFilter(method: .genre, value: genre.rawValue)
+                    }
+                })
+            } else if menu.title == LibraryFilter.FilterMethod.size.title {
+                menu.subtitle = self.filterSubmenuSubtitle(for: .size)
+                return menu.replacingChildren(LibraryFilter.Size.allCases.map { size in
+                    UIAction(
+                        title: size.title,
+                        attributes: .keepsMenuPresented,
+                        state: self.filterState(for: .size, value: size.rawValue)
+                    ) { [weak self] _ in
+                        self?.toggleFilter(method: .size, value: size.rawValue)
                     }
                 })
             } else {
@@ -2692,7 +2721,29 @@ extension LibraryViewController {
                     at: 4
                 )
             }
+            filterChildren.append(
+                UIMenu(
+                    title: LibraryFilter.FilterMethod.size.title,
+                    subtitle: self.filterSubmenuSubtitle(for: .size),
+                    image: LibraryFilter.FilterMethod.size.image,
+                    children: LibraryFilter.Size.allCases.map { size in
+                        UIAction(
+                            title: size.title,
+                            attributes: attributes,
+                            state: self.filterState(for: .size, value: size.rawValue)
+                        ) { [weak self] _ in
+                            self?.toggleFilter(method: .size, value: size.rawValue)
+                        }
+                    }
+                )
+            )
             filterChildren.append(filterAction(for: .downloaded))
+            let menuOrder = LibraryFilter.FilterMethod.menuFilterMethods
+            filterChildren.sort { lhs, rhs in
+                let lhsIndex = menuOrder.firstIndex { $0.title == lhs.title } ?? menuOrder.count
+                let rhsIndex = menuOrder.firstIndex { $0.title == rhs.title } ?? menuOrder.count
+                return lhsIndex < rhsIndex
+            }
             filterChildren.removeAll { element in
                 guard let method = LibraryFilter.FilterMethod.allCases.first(where: { $0.title == element.title }) else {
                     return false

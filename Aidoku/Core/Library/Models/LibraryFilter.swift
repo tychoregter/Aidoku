@@ -33,6 +33,31 @@ struct LibraryFilter: Codable, Hashable {
         }
     }
 
+    enum Size: String, CaseIterable, Hashable {
+        case mini
+        case compact
+        case regular
+        case long
+
+        var title: String {
+            switch self {
+                case .mini: NSLocalizedString("LIBRARY_SIZE_MINI", value: "Mini", comment: "Library size filter")
+                case .compact: NSLocalizedString("LIBRARY_SIZE_COMPACT", value: "Compact", comment: "Library size filter")
+                case .regular: NSLocalizedString("LIBRARY_SIZE_REGULAR", value: "Regular", comment: "Library size filter")
+                case .long: NSLocalizedString("LIBRARY_SIZE_LONG", value: "Long", comment: "Library size filter")
+            }
+        }
+
+        func contains(_ chapterCount: Int) -> Bool {
+            switch self {
+                case .mini: (1...24).contains(chapterCount)
+                case .compact: (25...49).contains(chapterCount)
+                case .regular: (50...99).contains(chapterCount)
+                case .long: chapterCount >= 100
+            }
+        }
+    }
+
     enum FilterMethod: Int, Codable, CaseIterable {
         case downloaded
         case tracking
@@ -46,6 +71,7 @@ struct LibraryFilter: Codable, Hashable {
         case caughtUp
         case collection
         case genre
+        case size
 
         /// The filter types presented in the Library menu that pinned titles can ignore.
         /// Value-based filters intentionally remain a single setting each.
@@ -55,6 +81,7 @@ struct LibraryFilter: Codable, Hashable {
             .caughtUp,
             .completed,
             .genre,
+            .size,
             .contentRating,
             .collection,
             .category,
@@ -66,7 +93,8 @@ struct LibraryFilter: Codable, Hashable {
             .contentRating,
             .collection,
             .category,
-            .source
+            .source,
+            .size
         ]
 
         /// The top-level filter entries shown in the Library filter menu.
@@ -74,7 +102,7 @@ struct LibraryFilter: Codable, Hashable {
         /// are configured within the filter itself.
         static let menuFilterMethods: [Self] = [
             .favorite, .started, .caughtUp, .completed,
-            .contentRating, .collection, .category, .source, .genre, .downloaded
+            .genre, .size, .contentRating, .collection, .category, .source, .downloaded
         ]
 
         var threeStateFilterIdentifier: String {
@@ -105,6 +133,7 @@ struct LibraryFilter: Codable, Hashable {
                 case .caughtUp: NSLocalizedString("CAUGHT_UP")
                 case .collection: NSLocalizedString("COLLECTIONS")
                 case .genre: NSLocalizedString("GENRE")
+                case .size: NSLocalizedString("SIZE")
             }
         }
 
@@ -122,6 +151,7 @@ struct LibraryFilter: Codable, Hashable {
                 case .caughtUp: "arrow.right.circle"
                 case .collection: "rectangle.stack"
                 case .genre: "tag"
+                case .size: "square.stack.3d.up"
             }
         }
 
@@ -132,21 +162,21 @@ struct LibraryFilter: Codable, Hashable {
         var isAvailable: Bool {
             switch self {
                 case .tracking: TrackerManager.hasAvailableTrackers
-                case .source, .contentRating, .category, .collection, .genre: false // needs custom handling
+                case .source, .contentRating, .category, .collection, .genre, .size: false // needs custom handling
                 default: true
             }
         }
 
         var usesValueInSubtitle: Bool {
             switch self {
-                case .source, .contentRating, .category, .collection, .genre: true
+                case .source, .contentRating, .category, .collection, .genre, .size: true
                 default: false
             }
         }
 
         var defaultsToExcluded: Bool {
             switch self {
-                case .contentRating, .category, .collection, .source:
+                case .contentRating, .category, .collection, .source, .size:
                     AppSettings.library.threeStateFilterMethods.get().contains(threeStateFilterIdentifier)
                 default: false
             }
